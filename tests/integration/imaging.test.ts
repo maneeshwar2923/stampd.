@@ -236,8 +236,8 @@ describe('A04, A09, A12, A15: presets, nested batch export, collisions & safety'
     const storage1 = new LocalStorage(tmp);
     const presets = await storage1.loadPresets();
     const room = presets.find((p) => p.id === 'preset-default')!;
+    expect(presets.length).toBe(1);
     expect(room.name).toBe('Default');
-    expect(presets.some((p) => p.id === 'preset-roomadda')).toBe(false);
     room.orientations.portrait.anchor = 'top-left';
     room.orientations.landscape.anchor = 'bottom-right';
     room.orientations.landscape.widthValue = 19;

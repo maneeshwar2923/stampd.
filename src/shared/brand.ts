@@ -2,7 +2,7 @@
  * Single configuration module for application branding.
  * Display name is "stampd." (renamed from working title "imprint").
  * Package and filesystem-safe identifiers use "stampd".
- * Client presets (e.g. RoomAdda) remain separate from application branding.
+ * Client presets remain separate from application branding.
  */
 export const BRAND = {
   displayName: 'stampd.',
