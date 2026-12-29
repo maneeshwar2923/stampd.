@@ -1,30 +1,39 @@
 :root {
-  --bg-canvas: #161719;
-  --bg-surface: #1b1c1f;
-  --bg-inspector: #202124;
-  --bg-elevated: #27292e;
-  --bg-hover: #2d3036;
-  --border-hairline: #2c2e33;
-  --border-strong: #3c4048;
+  /* Lukit colourway */
+  --lukit-blue: #0055ff;
+  --lukit-blue-hover: #1e6bff;
+  --lukit-orange: #ff6430;
+  --lukit-gray: #eef4fd;
+  --lukit-black: #16191b;
 
-  --text-primary: #eceef1;
-  --text-secondary: #9aa0aa;
-  --text-muted: #6f7580;
+  --bg-canvas: #16191b;
+  --bg-surface: #1c2024;
+  --bg-inspector: #20252a;
+  --bg-elevated: #272e35;
+  --bg-hover: #303942;
+  --border-hairline: #2d353e;
+  --border-strong: #3d4854;
 
-  --accent-sage: #6fa388;
-  --accent-sage-dim: rgba(111, 163, 136, 0.16);
-  --accent-amber: #d99a4e;
-  --accent-amber-dim: rgba(217, 154, 78, 0.16);
-  --accent-danger: #d46b6b;
-  --accent-danger-dim: rgba(212, 107, 107, 0.16);
+  --text-primary: #eef4fd;
+  --text-secondary: #a8b5c6;
+  --text-muted: #748294;
+
+  /* Mapped semantic tokens */
+  --accent-sage: #0055ff;
+  --accent-sage-dim: rgba(0, 85, 255, 0.16);
+  --accent-amber: #ff6430;
+  --accent-amber-dim: rgba(255, 100, 48, 0.16);
+  --accent-danger: #ff4f4f;
+  --accent-danger-dim: rgba(255, 79, 79, 0.16);
 
   --radius-sm: 4px;
   --radius-md: 6px;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --transition-fast: 140ms cubic-bezier(0.2, 0, 0, 1);
 
-  --topbar-h: 48px;
-  --inspector-w: 310px;
+  --topbar-h: 50px;
+  --inspector-w: 314px;
   --tree-w: 224px;
   --filmstrip-h: 112px;
 }
@@ -125,12 +134,14 @@ button:disabled {
 }
 
 .brand-wordmark {
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   margin-right: 6px;
   user-select: none;
+  line-height: 1;
 }
 
 .workspace-body {
@@ -283,10 +294,13 @@ button:disabled {
 }
 
 .empty-title {
-  font-size: 18px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  font-style: italic;
   color: var(--text-primary);
   margin: 0;
+  letter-spacing: -0.01em;
 }
 
 .empty-sub {
@@ -317,15 +331,16 @@ button:disabled {
 }
 
 .btn-primary {
-  background: var(--accent-sage);
-  border-color: var(--accent-sage);
-  color: #101412;
+  background: var(--lukit-blue);
+  border-color: var(--lukit-blue);
+  color: var(--lukit-gray);
   font-weight: 600;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  background: var(--accent-sage);
+  background: var(--lukit-blue-hover);
+  border-color: var(--lukit-blue-hover);
+  filter: none;
 }
 
 .btn-ghost {
@@ -657,18 +672,18 @@ input[type='checkbox'] {
 .logo-overlay-box {
   position: absolute;
   cursor: move;
-  border: 1px solid rgba(111, 163, 136, 0.8);
+  border: 1.5px solid rgba(0, 85, 255, 0.9);
   outline: none;
 }
 
 .logo-overlay-box:focus-visible,
 .logo-overlay-box.focused {
-  border-color: var(--accent-sage);
-  box-shadow: 0 0 0 1px rgba(111, 163, 136, 0.5);
+  border-color: var(--lukit-blue);
+  box-shadow: 0 0 0 1px rgba(238, 244, 253, 0.65);
 }
 
 .logo-overlay-box.needs-review {
-  border-color: var(--accent-amber);
+  border-color: var(--lukit-orange);
 }
 
 .logo-overlay-box.locked {
@@ -681,8 +696,8 @@ input[type='checkbox'] {
   bottom: -5px;
   width: 10px;
   height: 10px;
-  background: var(--accent-sage);
-  border: 1px solid #101412;
+  background: var(--lukit-blue);
+  border: 1.5px solid var(--lukit-gray);
   border-radius: 2px;
   cursor: nwse-resize;
 }
@@ -878,10 +893,12 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 13px 16px;
   border-bottom: 1px solid var(--border-hairline);
+  font-family: var(--font-display);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
 }
 
 .modal-body {

@@ -103,7 +103,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             style={{ display: 'block', borderRadius: 5 }}
           />
           <span className="brand-wordmark" style={{ marginRight: 0 }}>
-            stampd<span style={{ color: 'var(--accent-sage)' }}>.</span>
+            stampd<span style={{ color: 'var(--lukit-orange)' }}>.</span>
           </span>
         </span>
         <button

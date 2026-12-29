@@ -1,6 +1,6 @@
 {
   "name": "stampd",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline batch watermarking for property photography",
   "private": true,
   "main": "dist-electron/main.cjs",
@@ -24,6 +24,8 @@
   },
   "dependencies": {
     "@fontsource/inter": "5.1.1",
+    "@fontsource/montserrat": "^6.0.1",
+    "@fontsource/playfair-display": "^6.0.1",
     "electron-updater": "^6.8.11",
     "exif-reader": "2.0.2",
     "lucide-react": "0.469.0",

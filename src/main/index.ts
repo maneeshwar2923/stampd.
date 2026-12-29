@@ -16,7 +16,7 @@ function createWindow(): BrowserWindow {
     height: 900,
     minWidth: 1024,
     minHeight: 640,
-    backgroundColor: '#161719',
+    backgroundColor: '#16191B',
     title: BRAND.displayName,
     icon: path.join(__dirname, '../resources/icon.png'),
     autoHideMenuBar: true,

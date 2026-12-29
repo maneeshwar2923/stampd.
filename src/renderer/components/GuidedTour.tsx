@@ -152,7 +152,7 @@ export const GuidedTour: React.FC<GuidedTourProps> = ({ onClose }) => {
             <X size={14} />
           </button>
         </div>
-        <h2 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 600 }}>{step.title}</h2>
+        <h2 style={{ margin: '0 0 6px', fontSize: 19, fontWeight: 600, fontFamily: 'var(--font-display)' }}>{step.title}</h2>
         <p style={{ margin: '0 0 14px', fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
           {step.body}
         </p>
