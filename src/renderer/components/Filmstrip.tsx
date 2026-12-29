@@ -23,6 +23,7 @@ export const Filmstrip: React.FC<FilmstripProps> = ({ items }) => {
   const statusMessage = useAppStore((s) => s.statusMessage);
   const progressCurrent = useAppStore((s) => s.progressCurrent);
   const progressTotal = useAppStore((s) => s.progressTotal);
+  const setFilter = useAppStore((s) => s.setFilter);
   const allItems = useAppStore((s) => s.items);
 
   useEffect(() => {
@@ -35,6 +36,17 @@ export const Filmstrip: React.FC<FilmstripProps> = ({ items }) => {
     obs.observe(el);
     return () => obs.disconnect();
   }, []);
+
+  // Reset horizontal scroll whenever filtering shrinks the list so tiles never scroll out of view
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, items.length * TILE_STRIDE + 16 - viewportWidth);
+    if (scrollLeft > maxScroll) {
+      el.scrollLeft = 0;
+      setScrollLeft(0);
+    }
+  }, [items.length, viewportWidth, scrollLeft]);
 
   const startIdx = Math.max(0, Math.floor(scrollLeft / TILE_STRIDE) - 4);
   const endIdx = Math.min(items.length, Math.ceil((scrollLeft + viewportWidth) / TILE_STRIDE) + 4);
@@ -56,8 +68,8 @@ export const Filmstrip: React.FC<FilmstripProps> = ({ items }) => {
     };
   }, [startIdx, endIdx, items]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const readyCount = allItems.filter((i) => i.status === 'ready' || i.status === 'manual').length;
-  const reviewCount = allItems.filter((i) => i.status === 'needs-review').length;
+  const readyCount = allItems.filter((i) => !i.excluded && (i.status === 'ready' || i.status === 'manual')).length;
+  const reviewCount = allItems.filter((i) => !i.excluded && i.status === 'needs-review').length;
   const excludedCount = allItems.filter((i) => i.excluded).length;
   const unsupportedCount = allItems.filter((i) => i.status === 'unsupported').length;
 
@@ -75,13 +87,37 @@ export const Filmstrip: React.FC<FilmstripProps> = ({ items }) => {
             </div>
           )}
         </div>
-        <div className="tabular" style={{ display: 'flex', gap: 12 }}>
-          <span>{allItems.length} total</span>
-          <span style={{ color: 'var(--accent-sage)' }}>{readyCount} ready</span>
-          {reviewCount > 0 && <span style={{ color: 'var(--accent-amber)' }}>{reviewCount} review</span>}
-          {excludedCount > 0 && <span>{excludedCount} excluded</span>}
+        <div className="tabular" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <button type="button" className="status-link" onClick={() => setFilter('all')}>
+            {allItems.length} total
+          </button>
+          <button type="button" className="status-link" style={{ color: '#5c94ff' }} onClick={() => setFilter('ready')}>
+            {readyCount} ready
+          </button>
+          {reviewCount > 0 && (
+            <button
+              type="button"
+              className="status-link"
+              style={{ color: 'var(--lukit-orange)', fontWeight: 600 }}
+              onClick={() => setFilter('needs-review')}
+            >
+              {reviewCount} review
+            </button>
+          )}
+          {excludedCount > 0 && (
+            <button type="button" className="status-link" onClick={() => setFilter('excluded')}>
+              {excludedCount} excluded
+            </button>
+          )}
           {unsupportedCount > 0 && (
-            <span style={{ color: 'var(--accent-danger)' }}>{unsupportedCount} unsupported</span>
+            <button
+              type="button"
+              className="status-link"
+              style={{ color: 'var(--accent-danger)' }}
+              onClick={() => setFilter('unsupported')}
+            >
+              {unsupportedCount} unsupported
+            </button>
           )}
         </div>
       </div>
@@ -97,29 +133,33 @@ export const Filmstrip: React.FC<FilmstripProps> = ({ items }) => {
             const isActive = item.id === activeItemId;
             const isSelected = selectedItemIds.includes(item.id);
             const src = thumbs[item.id];
-            const dotClass = item.excluded
-              ? 'excluded'
-              : item.status === 'failed'
-                ? 'failed'
+            const badge = item.excluded
+              ? { cls: 'excluded', label: 'EXCL' }
+              : item.status === 'failed' || item.exportStatus === 'failed'
+                ? { cls: 'failed', label: 'FAIL' }
                 : item.status === 'unsupported'
-                  ? 'unsupported'
-                  : item.status === 'manual'
-                    ? 'manual'
-                    : item.status === 'needs-review'
-                      ? 'needs-review'
+                  ? { cls: 'unsupported', label: 'ERR' }
+                  : item.status === 'needs-review'
+                    ? { cls: 'needs-review', label: 'REVIEW' }
+                    : item.status === 'manual'
+                      ? { cls: 'manual', label: 'EDIT' }
                       : item.status === 'ready'
-                        ? 'ready'
-                        : '';
+                        ? { cls: 'ready', label: '' }
+                        : null;
 
             return (
               <button
                 key={item.id}
                 type="button"
-                className={`thumb-tile ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''}`}
+                className={`thumb-tile ${isActive ? 'active' : ''} ${isSelected ? 'selected' : ''} ${
+                  !item.excluded && item.status === 'needs-review' ? 'is-review' : ''
+                }`}
                 style={{ left: 8 + idx * TILE_STRIDE }}
                 onClick={(e) => toggleSelectItem(item.id, e.ctrlKey || e.metaKey || e.shiftKey)}
-                title={`${item.relativePath} — ${item.status}`}
-                aria-label={`${item.fileName}, ${item.orientation}, ${item.status}`}
+                title={`${item.relativePath} — ${item.excluded ? 'excluded' : item.status}${
+                  item.plan?.reasons?.length ? `: ${item.plan.reasons[0]}` : ''
+                }`}
+                aria-label={`${item.fileName}, ${item.orientation}, ${item.excluded ? 'excluded' : item.status}`}
               >
                 {src ? (
                   <img src={src} alt={item.fileName} draggable={false} />
@@ -140,7 +180,11 @@ export const Filmstrip: React.FC<FilmstripProps> = ({ items }) => {
                     {item.status === 'unsupported' ? 'Unsupported' : item.fileName.slice(0, 10)}
                   </div>
                 )}
-                {dotClass && <span className={`thumb-dot ${dotClass}`} />}
+                {badge && badge.label ? (
+                  <span className={`thumb-badge ${badge.cls}`}>{badge.label}</span>
+                ) : badge ? (
+                  <span className={`thumb-dot ${badge.cls}`} />
+                ) : null}
               </button>
             );
           })}

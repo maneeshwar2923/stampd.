@@ -35,6 +35,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const setShowExportModal = useAppStore((s) => s.setShowExportModal);
   const setShowPresetModal = useAppStore((s) => s.setShowPresetModal);
   const setShowTutorial = useAppStore((s) => s.setShowTutorial);
+  const setFilter = useAppStore((s) => s.setFilter);
   const lastExportResult = useAppStore((s) => s.lastExportResult);
   const items = useAppStore((s) => s.items);
   const logos = useAppStore((s) => s.logos);
@@ -64,7 +65,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const isBusy = phase === 'scanning' || phase === 'analysing' || phase === 'exporting';
   const hasItems = items.some((i) => i.status !== 'unsupported');
   const hasLogo = Object.keys(logos).length > 0;
-  const reviewCount = items.filter((i) => i.status === 'needs-review').length;
+  const reviewCount = items.filter((i) => i.status === 'needs-review' && !i.excluded).length;
   const exportedCount = lastExportResult?.exported ?? 0;
 
   const handlePresetChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -148,9 +149,15 @@ export const TopBar: React.FC<TopBarProps> = ({
           </span>
         )}
         {reviewCount > 0 && (
-          <span className="badge badge-amber tabular" title="Photos needing review">
+          <button
+            type="button"
+            className="badge badge-amber tabular"
+            style={{ cursor: 'pointer', border: '1px solid rgba(255, 100, 48, 0.5)', height: 28, padding: '0 10px' }}
+            title="Click to filter photos needing review"
+            onClick={() => setFilter('needs-review')}
+          >
             {reviewCount} review
-          </span>
+          </button>
         )}
         <button
           type="button"

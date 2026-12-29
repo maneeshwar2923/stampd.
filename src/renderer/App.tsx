@@ -74,7 +74,7 @@ export const App: React.FC = () => {
     };
   }, [hydrate, handleProgress, setTreeCollapsed, setShowTutorial]);
 
-  const filteredItems = useMemo(() => {
+  const folderItems = useMemo(() => {
     return items.filter((item) => {
       if (activeFolder && item.folderPath !== activeFolder && !item.folderPath.startsWith(`${activeFolder}/`)) {
         return false;
@@ -82,6 +82,57 @@ export const App: React.FC = () => {
       if (orientationFilter !== 'all' && item.orientation !== orientationFilter) {
         return false;
       }
+      return true;
+    });
+  }, [items, activeFolder, orientationFilter]);
+
+  const statusCounts = useMemo(() => {
+    const c = {
+      all: folderItems.length,
+      pending: 0,
+      ready: 0,
+      'needs-review': 0,
+      manual: 0,
+      excluded: 0,
+      failed: 0,
+      unsupported: 0,
+    };
+    for (const item of folderItems) {
+      if (item.status === 'unsupported') {
+        c.unsupported++;
+      } else if (item.excluded) {
+        c.excluded++;
+      } else if (item.exportStatus === 'failed' || item.status === 'failed') {
+        c.failed++;
+      } else if (item.status === 'needs-review') {
+        c['needs-review']++;
+      } else if (item.status === 'manual') {
+        c.manual++;
+      } else if (item.status === 'ready') {
+        c.ready++;
+      } else {
+        c.pending++;
+      }
+    }
+    return c;
+  }, [folderItems]);
+
+  const orientationCounts = useMemo(() => {
+    const c = { all: 0, landscape: 0, portrait: 0, square: 0 };
+    for (const item of items) {
+      if (activeFolder && item.folderPath !== activeFolder && !item.folderPath.startsWith(`${activeFolder}/`)) {
+        continue;
+      }
+      c.all++;
+      if (item.status !== 'unsupported') {
+        c[item.orientation]++;
+      }
+    }
+    return c;
+  }, [items, activeFolder]);
+
+  const filteredItems = useMemo(() => {
+    return folderItems.filter((item) => {
       switch (filter) {
         case 'ready':
           return item.status === 'ready' && !item.excluded;
@@ -99,10 +150,20 @@ export const App: React.FC = () => {
           return true;
       }
     });
-  }, [items, activeFolder, orientationFilter, filter]);
+  }, [folderItems, filter]);
 
   const activeIdx = filteredItems.findIndex((i) => i.id === activeItemId);
-  const activeItem = activeIdx >= 0 ? filteredItems[activeIdx]! : (items.find((i) => i.id === activeItemId) ?? null);
+  // Strictly follow the active filter so switching filters always updates the preview
+  const activeItem = activeIdx >= 0 ? filteredItems[activeIdx]! : (filteredItems[0] ?? null);
+
+  // Keep activeItemId synced when filters narrow out the previously selected photo
+  useEffect(() => {
+    if (filteredItems.length === 0) {
+      if (activeItemId !== null) setActiveItemId(null);
+    } else if (activeIdx < 0) {
+      setActiveItemId(filteredItems[0]!.id);
+    }
+  }, [filteredItems, activeIdx, activeItemId, setActiveItemId]);
 
   const handlePrev = () => {
     if (activeIdx > 0) setActiveItemId(filteredItems[activeIdx - 1]!.id);
@@ -310,34 +371,65 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          {items.length > 0 && (
-            <div className="stage-toolbar" style={{ padding: '4px 12px', gap: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, overflowX: 'auto' }}>
-                <select
-                  className="control-select"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value as ReviewFilter)}
-                  aria-label="Filter by status"
+          {supportedCount > 0 && !isBusy && hasLogo && analysedCount > 0 && reviewCount > 0 && exportedCount === 0 && (
+            <div className="next-step-bar review-bar" role="status">
+              <span>
+                <strong>{reviewCount}</strong> photo{reviewCount === 1 ? '' : 's'} flagged for review — check contrast or placement before exporting.
+              </span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-amber"
+                  onClick={() => {
+                    setFilter('needs-review');
+                    setViewMode('single');
+                  }}
                 >
-                  <option value="all">All ({items.length})</option>
-                  <option value="ready">Ready</option>
-                  <option value="needs-review">Needs review</option>
-                  <option value="manual">Manual</option>
-                  <option value="excluded">Excluded</option>
-                  <option value="failed">Failed</option>
-                  <option value="unsupported">Unsupported</option>
-                </select>
+                  Review {reviewCount} flagged
+                </button>
+              </div>
+            </div>
+          )}
+
+          {items.length > 0 && (
+            <div className="stage-toolbar" style={{ padding: '5px 12px', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, overflowX: 'auto', minWidth: 0 }}>
+                {(
+                  [
+                    { id: 'all', label: 'All', count: statusCounts.all },
+                    { id: 'needs-review', label: 'Needs review', count: statusCounts['needs-review'], amber: true },
+                    { id: 'ready', label: 'Ready', count: statusCounts.ready },
+                    { id: 'manual', label: 'Manual', count: statusCounts.manual },
+                    { id: 'excluded', label: 'Excluded', count: statusCounts.excluded },
+                    { id: 'failed', label: 'Failed', count: statusCounts.failed },
+                    { id: 'unsupported', label: 'Unsupported', count: statusCounts.unsupported },
+                  ] as Array<{ id: ReviewFilter; label: string; count: number; amber?: boolean }>
+                )
+                  .filter((p) => p.id === 'all' || p.id === 'needs-review' || p.id === 'ready' || p.count > 0 || filter === p.id)
+                  .map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`filter-pill ${filter === p.id ? 'active' : ''} ${p.amber && p.count > 0 ? 'has-warning' : ''}`}
+                      onClick={() => setFilter(p.id)}
+                      aria-pressed={filter === p.id}
+                    >
+                      <span>{p.label}</span>
+                      <span className="tabular filter-pill-count">{p.count}</span>
+                    </button>
+                  ))}
 
                 <select
                   className="control-select"
+                  style={{ marginLeft: 4 }}
                   value={orientationFilter}
                   onChange={(e) => setOrientationFilter(e.target.value as Orientation | 'all')}
                   aria-label="Filter by orientation"
                 >
-                  <option value="all">All orientations</option>
-                  <option value="landscape">Landscape</option>
-                  <option value="portrait">Portrait</option>
-                  <option value="square">Square</option>
+                  <option value="all">All orientations ({orientationCounts.all})</option>
+                  <option value="landscape">Landscape ({orientationCounts.landscape})</option>
+                  <option value="portrait">Portrait ({orientationCounts.portrait})</option>
+                  <option value="square">Square ({orientationCounts.square})</option>
                 </select>
               </div>
 
@@ -393,6 +485,27 @@ export const App: React.FC = () => {
                     <span>Take tour</span>
                   </button>
                 </div>
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="empty-dropzone">
+                <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: 'var(--text-primary)' }}>
+                  No photographs match this filter
+                </p>
+                <p className="empty-sub">
+                  {filter === 'needs-review'
+                    ? 'Nothing currently needs review in this view.'
+                    : 'Try switching back to All photos or another orientation.'}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setFilter('all');
+                    setOrientationFilter('all');
+                  }}
+                >
+                  Show all photos
+                </button>
               </div>
             ) : viewMode === 'grid' ? (
               <GridView

@@ -11,6 +11,7 @@ import {
   Unlock,
   Check,
   RotateCcw,
+  AlertTriangle,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import {
@@ -505,6 +506,57 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
           )}
         </div>
       </div>
+
+      {/* Flagged review banner right above photo so issues are unmistakable */}
+      {item && !item.excluded && item.status === 'needs-review' && (
+        <div className="review-flag-bar" role="alert">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+            <AlertTriangle size={14} style={{ flexShrink: 0, color: 'var(--lukit-orange)' }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <strong>Needs review:</strong>{' '}
+              {item.plan?.reasons?.[0] ??
+                item.outdatedReason ??
+                item.errorMessage ??
+                'Placement did not pass automatic approval checks'}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+            {item.plan?.alternatives?.[0] && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={async () => {
+                  const updated = await window.stampd.updateOverride({
+                    itemId: item.id,
+                    rect: item.plan!.alternatives[0]!.rect,
+                    locked: true,
+                    manualApproved: true,
+                  });
+                  upsertItem(updated);
+                }}
+              >
+                Use suggestion #1
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={async () => {
+                const updated = await window.stampd.updateOverride({
+                  itemId: item.id,
+                  excluded: true,
+                });
+                upsertItem(updated);
+              }}
+            >
+              Exclude
+            </button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={handleApproveAndNext}>
+              Approve &amp; next
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Interactive image stage */}
       <div

@@ -1,6 +1,6 @@
 {
   "name": "stampd",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Offline batch watermarking for property photography",
   "private": true,
   "main": "dist-electron/main.cjs",

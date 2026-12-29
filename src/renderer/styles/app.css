@@ -1050,3 +1050,117 @@ input[type='checkbox'] {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   z-index: 91;
 }
+
+/* Filter pills */
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.filter-pill:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.filter-pill.active {
+  background: var(--lukit-blue);
+  border-color: var(--lukit-blue);
+  color: var(--lukit-gray);
+}
+
+.filter-pill.has-warning:not(.active) {
+  border-color: rgba(255, 100, 48, 0.55);
+  color: var(--lukit-orange);
+  background: var(--accent-amber-dim);
+}
+
+.filter-pill-count {
+  font-size: 10.5px;
+  opacity: 0.85;
+}
+
+.next-step-bar.review-bar {
+  background: var(--accent-amber-dim);
+  border-bottom-color: rgba(255, 100, 48, 0.4);
+}
+
+.review-flag-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--accent-amber-dim);
+  border-bottom: 1px solid rgba(255, 100, 48, 0.45);
+  color: var(--text-primary);
+  font-size: 12px;
+  min-width: 0;
+}
+
+.status-link {
+  padding: 0 2px;
+  height: 18px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  border-radius: 3px;
+}
+
+.status-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.thumb-tile.is-review {
+  border-color: var(--lukit-orange);
+  border-width: 2px;
+}
+
+.grid-card.is-review {
+  border-color: var(--lukit-orange);
+}
+
+.thumb-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.thumb-badge.needs-review {
+  background: var(--lukit-orange);
+  color: #16191b;
+}
+
+.thumb-badge.ready {
+  background: var(--lukit-blue);
+  color: var(--lukit-gray);
+}
+
+.thumb-badge.manual {
+  background: #4e80ee;
+  color: var(--lukit-gray);
+}
+
+.thumb-badge.excluded,
+.thumb-badge.failed,
+.thumb-badge.unsupported {
+  background: var(--accent-danger);
+  color: #fff;
+}

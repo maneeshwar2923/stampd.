@@ -169,6 +169,19 @@ test('Regression: 96 imported photos open placement setup, then keep preview & i
       expect(boxes.img!.width).toBeGreaterThan(200);
 
       await expect(page.getByText(/96 photos imported/i)).toBeVisible();
+
+      // Verify Needs review filter actually switches away from active Ready/Pending photo
+      await page.getByRole('button', { name: /Needs review/i }).click();
+      await expect(page.getByText('No photographs match this filter')).toBeVisible();
+      await page.getByRole('button', { name: 'Show all photos' }).click();
+      await expect(previewImg).toBeVisible();
+
+      // Verify Portrait (0) filter shows empty state and resets cleanly
+      await page.getByLabel('Filter by orientation').selectOption('portrait');
+      await expect(page.getByText('No photographs match this filter')).toBeVisible();
+      await page.getByRole('button', { name: 'Show all photos' }).click();
+      await expect(previewImg).toBeVisible();
+
       await page.screenshot({ path: 'test-results/stampd-96-loaded.png' });
     } finally {
       await app.close();
