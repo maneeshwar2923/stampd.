@@ -6,6 +6,7 @@ import {
   Trash2,
   Ban,
   Upload,
+  Maximize2,
 } from 'lucide-react';
 import {
   ANCHOR_FRACTIONS,
@@ -119,7 +120,8 @@ export const Inspector: React.FC<InspectorProps> = ({
           onClick={() => setShowPlacementSetup(true)}
           title="Open large interactive drag & resize setup for Landscape and Portrait"
         >
-          Quick visual setup
+          <Maximize2 size={13} />
+          <span>Quick visual setup</span>
         </button>
         {/* Orientation Tabs (independent!) */}
         <div className="inspector-section">

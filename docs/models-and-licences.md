@@ -36,7 +36,8 @@ By default **stampd.** ships without semantic segmentation weights or `onnxrunti
 
 ## Bundled asset licences
 
-- **Inter font** (`@fontsource/inter`): SIL Open Font License 1.1. Bundled locally in `dist/assets/`.
+- **Clash Display** (`src/renderer/assets/fonts/`): ITF Free Font License (Fontshare). Bundled locally in `dist/assets/`.
+- **Montserrat** (`@fontsource/montserrat`): SIL Open Font License 1.1. Bundled locally in `dist/assets/`.
 - **Lucide icons** (`lucide-react`): ISC License.
 - **Sharp / libvips**: Apache-2.0 / LGPL-2.1+.
 - **React, Zustand, Zod, Electron, Vite**: MIT License.

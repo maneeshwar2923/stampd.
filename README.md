@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.1-0055FF?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.2-0055FF?style=flat-square" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20macOS-16191B?style=flat-square" />
   <img alt="Offline First" src="https://img.shields.io/badge/offline-100%25%20local-FF6430?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2D353E?style=flat-square" />
@@ -48,7 +48,7 @@ When you return from a shoot with hundreds of bedroom, kitchen, bathroom, corrid
 
 ## Design system
 
-- **Typography** (locally bundled via `@fontsource`, zero remote requests): **Playfair Display** for wordmark and headings, **Montserrat** for controls, labels, and tabular numbers.
+- **Typography** (100% locally bundled, zero remote requests): **Clash Display** for wordmark and headings, **Montserrat** for controls, labels, and tabular numbers.
 - **Colourway**:
   - Black `#16191B` (canvas & icon tile)
   - Blue `#0055FF` (primary actions, focus rings, anchors, selection)

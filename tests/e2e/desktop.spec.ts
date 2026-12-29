@@ -64,6 +64,10 @@ test('A13: first-run tour opens, zero external requests, and usable 1280x720 lay
 
     // Zero remote/external requests
     expect(externalRequests).toEqual([]);
+
+    // Capture empty-state screenshot to verify button sizing & Clash Display wordmark
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: 'test-results/stampd-empty-v102.png' });
   } finally {
     await app.close();
   }

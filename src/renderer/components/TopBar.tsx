@@ -98,9 +98,9 @@ export const TopBar: React.FC<TopBarProps> = ({
           <img
             src="./favicon.svg"
             alt=""
-            width={22}
-            height={22}
-            style={{ display: 'block', borderRadius: 5 }}
+            width={24}
+            height={24}
+            style={{ display: 'block', borderRadius: 6 }}
           />
           <span className="brand-wordmark" style={{ marginRight: 0 }}>
             stampd<span style={{ color: 'var(--lukit-orange)' }}>.</span>

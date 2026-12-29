@@ -63,14 +63,14 @@ const sheetSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="46
   <text x="48" y="60" font-family="Montserrat, Arial, sans-serif" font-size="12" font-weight="600" fill="#748294" letter-spacing="1.4">DARK WORKSPACE</text>
   <rect x="330" y="42" width="110" height="22" rx="11" fill="#0055FF"/>
   <text x="385" y="57" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="10" font-weight="700" fill="#EEF4FD" letter-spacing="0.6">#0055FF</text>
-  <text x="48" y="384" font-family="Playfair Display, Georgia, serif" font-size="40" font-weight="700" fill="#EEF4FD" letter-spacing="-0.8">stampd<tspan fill="#FF6430">.</tspan></text>
+  <text x="48" y="384" font-family="Clash Display, Montserrat, Arial, sans-serif" font-size="40" font-weight="600" fill="#EEF4FD" letter-spacing="-0.6">stampd<tspan fill="#FF6430">.</tspan></text>
   <text x="48" y="412" font-family="Montserrat, Arial, sans-serif" font-size="11" fill="#A8B5C6">Black #16191B · Blue #0055FF · Orange #FF6430 · Gray #EEF4FD</text>
 
   <!-- Right panel: Lukit Gray / light context -->
   <rect x="492" y="24" width="444" height="412" rx="14" fill="#EEF4FD" stroke="#CED9EA"/>
   <text x="516" y="60" font-family="Montserrat, Arial, sans-serif" font-size="12" font-weight="600" fill="#526072" letter-spacing="1.4">LIGHT / TASKBAR CONTEXT</text>
-  <text x="516" y="384" font-family="Playfair Display, Georgia, serif" font-size="40" font-weight="700" fill="#16191B" letter-spacing="-0.8">stampd<tspan fill="#FF6430">.</tspan></text>
-  <text x="516" y="412" font-family="Montserrat, Arial, sans-serif" font-size="11" fill="#526072">Playfair Display + Montserrat · 256 · 64 · 32 · 16 px</text>
+  <text x="516" y="384" font-family="Clash Display, Montserrat, Arial, sans-serif" font-size="40" font-weight="600" fill="#16191B" letter-spacing="-0.6">stampd<tspan fill="#FF6430">.</tspan></text>
+  <text x="516" y="412" font-family="Montserrat, Arial, sans-serif" font-size="11" fill="#526072">Clash Display + Montserrat · 256 · 64 · 32 · 16 px</text>
 </svg>`;
 
 const previewBuf = await sharp(Buffer.from(sheetSvg, 'utf8'))
