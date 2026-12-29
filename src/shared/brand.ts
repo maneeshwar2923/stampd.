@@ -13,7 +13,7 @@ export const BRAND = {
   manifestDirName: '.stampd-manifests',
   cacheDirName: '.stampd-cache',
   presetFileExtension: '.stampd-preset.json',
-  version: '1.0.4',
+  version: '1.1.0',
   analysisVersion: '1.0.0',
   manifestSchemaVersion: 1,
   presetSchemaVersion: 1,

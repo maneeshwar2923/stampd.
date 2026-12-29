@@ -10,8 +10,9 @@ import { Filmstrip } from './components/Filmstrip';
 import { ExportModal } from './components/ExportModal';
 import { PresetModal } from './components/PresetModal';
 import { PlacementSetupModal } from './components/PlacementSetupModal';
+import { ImportOptionsModal } from './components/ImportOptionsModal';
 import { GuidedTour, TOUR_STORAGE_KEY } from './components/GuidedTour';
-import type { Orientation } from '../shared/types';
+import type { Orientation, ScanOptions } from '../shared/types';
 
 export const App: React.FC = () => {
   const [draggingFolder, setDraggingFolder] = useState(false);
@@ -24,6 +25,19 @@ export const App: React.FC = () => {
   const setActiveItemId = useAppStore((s) => s.setActiveItemId);
   const selectedItemIds = useAppStore((s) => s.selectedItemIds);
   const activeFolder = useAppStore((s) => s.activeFolder);
+  const queueMode = useAppStore((s) => s.queueMode);
+  const activeProperty = useAppStore((s) => s.activeProperty);
+  const setActiveProperty = useAppStore((s) => s.setActiveProperty);
+  const propertyNames = useAppStore((s) => s.propertyNames);
+  const excludedProperties = useAppStore((s) => s.excludedProperties);
+  const showImportOptions = useAppStore((s) => s.showImportOptions);
+  const setShowImportOptions = useAppStore((s) => s.setShowImportOptions);
+  const pendingStructure = useAppStore((s) => s.pendingStructure);
+  const setPendingStructure = useAppStore((s) => s.setPendingStructure);
+  const setQueueState = useAppStore((s) => s.setQueueState);
+  const setScanOptions = useAppStore((s) => s.setScanOptions);
+  const exportSettings = useAppStore((s) => s.exportSettings);
+  const destination = useAppStore((s) => s.destination);
   const filter = useAppStore((s) => s.filter);
   const setFilter = useAppStore((s) => s.setFilter);
   const orientationFilter = useAppStore((s) => s.orientationFilter);
@@ -76,6 +90,9 @@ export const App: React.FC = () => {
 
   const folderItems = useMemo(() => {
     return items.filter((item) => {
+      if (queueMode && activeProperty && item.propertyName !== activeProperty) {
+        return false;
+      }
       if (activeFolder && item.folderPath !== activeFolder && !item.folderPath.startsWith(`${activeFolder}/`)) {
         return false;
       }
@@ -84,7 +101,7 @@ export const App: React.FC = () => {
       }
       return true;
     });
-  }, [items, activeFolder, orientationFilter]);
+  }, [items, queueMode, activeProperty, activeFolder, orientationFilter]);
 
   const statusCounts = useMemo(() => {
     const c = {
@@ -184,7 +201,7 @@ export const App: React.FC = () => {
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
         return;
       }
-      if (showExportModal || showPresetModal || showPlacementSetup || showTutorial) {
+      if (showExportModal || showPresetModal || showPlacementSetup || showTutorial || showImportOptions) {
         return;
       }
 
@@ -206,14 +223,68 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  const handleOpenSource = async () => {
-    const res = await window.stampd.chooseSource();
-    if (!res) return;
+  const beginRegisteredSource = async (res: {
+    id: string;
+    name: string;
+    suggestedDestinationId: string;
+    suggestedDestinationName: string;
+  }) => {
     setSourceAndDest(
       { id: res.id, name: res.name },
       { id: res.suggestedDestinationId, name: res.suggestedDestinationName },
     );
-    await window.stampd.scan(res.id);
+    const structure = await window.stampd.inspectSourceStructure(res.id);
+    if (structure.isLikelyQueue) {
+      setPendingStructure(structure);
+      setShowImportOptions(true);
+    } else {
+      setQueueState(false, []);
+      await window.stampd.scan(res.id);
+    }
+  };
+
+  const handleConfirmImportOptions = async (options: ScanOptions) => {
+    if (!source || !pendingStructure) return;
+    setShowImportOptions(false);
+    setScanOptions(options);
+    setQueueState(options.queueMode, options.queueMode ? pendingStructure.topLevelSubfolders : []);
+    await window.stampd.scan(source.id, options);
+  };
+
+  const handleExportAndNextProperty = async () => {
+    if (!queueMode || !activeProperty) return;
+    await window.stampd.enqueuePropertyExport({
+      propertyName: activeProperty,
+      settings: exportSettings,
+    });
+    // Jump right to the next unexported, non-excluded property
+    const ordered = propertyNames.filter((p) => !excludedProperties.includes(p));
+    const idx = ordered.indexOf(activeProperty);
+    for (let offset = 1; offset <= ordered.length; offset++) {
+      const nextProp = ordered[(idx + offset) % ordered.length];
+      if (!nextProp || nextProp === activeProperty) continue;
+      const propItems = items.filter((i) => i.propertyName === nextProp && i.status !== 'unsupported' && !i.excluded);
+      if (propItems.some((i) => i.exportStatus !== 'exported' && i.exportStatus !== 'queued' && i.exportStatus !== 'exporting')) {
+        setActiveProperty(nextProp);
+        return;
+      }
+    }
+  };
+
+  const handleExportAllReadyProperties = async () => {
+    const activeProps = propertyNames.filter((p) => !excludedProperties.includes(p));
+    for (const p of activeProps) {
+      await window.stampd.enqueuePropertyExport({
+        propertyName: p,
+        settings: exportSettings,
+      });
+    }
+  };
+
+  const handleOpenSource = async () => {
+    const res = await window.stampd.chooseSource();
+    if (!res) return;
+    await beginRegisteredSource(res);
   };
 
   const handleCloseFolderAndOpenNext = async () => {
@@ -229,11 +300,7 @@ export const App: React.FC = () => {
     try {
       const res = await window.stampd.loadDroppedSource(file.path);
       if (!res) return;
-      setSourceAndDest(
-        { id: res.id, name: res.name },
-        { id: res.suggestedDestinationId, name: res.suggestedDestinationName },
-      );
-      await window.stampd.scan(res.id);
+      await beginRegisteredSource(res);
     } catch {
       // Ignore dropped non-directory files gracefully
     }
@@ -309,7 +376,7 @@ export const App: React.FC = () => {
       />
 
       <div className="workspace-body">
-        <FolderTree />
+        <FolderTree onExportAllReady={handleExportAllReadyProperties} />
 
         <main className="stage-pane">
           {supportedCount > 0 && !isBusy && !hasLogo && (
@@ -344,7 +411,18 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          {supportedCount > 0 && !isBusy && hasLogo && analysedCount > 0 && reviewCount === 0 && exportedCount === 0 && (
+          {queueMode && activeProperty && !isBusy && hasLogo && statusCounts.ready + statusCounts.manual > 0 && statusCounts['needs-review'] === 0 && (
+            <div className="next-step-bar" role="status">
+              <span>
+                <strong>{activeProperty}</strong> is ready ({statusCounts.ready + statusCounts.manual} photo{statusCounts.ready + statusCounts.manual === 1 ? '' : 's'}). Export in background and jump straight to the next property.
+              </span>
+              <button type="button" className="btn btn-sm btn-primary" onClick={handleExportAndNextProperty}>
+                Export &amp; next property
+              </button>
+            </div>
+          )}
+
+          {supportedCount > 0 && !isBusy && hasLogo && analysedCount > 0 && reviewCount === 0 && exportedCount === 0 && !(queueMode && activeProperty) && (
             <div className="next-step-bar" role="status">
               <span>
                 All {analysedCount} photo{analysedCount === 1 ? '' : 's'} ready for export.
@@ -537,6 +615,18 @@ export const App: React.FC = () => {
 
       <Filmstrip items={filteredItems} />
 
+      {showImportOptions && source && pendingStructure && (
+        <ImportOptionsModal
+          sourceName={source.name}
+          destinationName={destination?.name ?? `${source.name} — stampd`}
+          structure={pendingStructure}
+          onConfirm={handleConfirmImportOptions}
+          onCancel={() => {
+            setShowImportOptions(false);
+            closeSource();
+          }}
+        />
+      )}
       {showPlacementSetup && (
         <PlacementSetupModal
           onChooseLogo={() => handleChooseLogo()}

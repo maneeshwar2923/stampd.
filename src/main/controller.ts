@@ -37,6 +37,8 @@ import type {
   Orientation,
   PhotoItem,
   Preset,
+  ScanOptions,
+  SourceStructureSummary,
   WarningCode,
 } from '../shared/types';
 import type { ScanWorkerMessage } from '../workers/scanWorker';
@@ -100,6 +102,8 @@ export class StampdController {
   private destinationId: string | null = null;
   private destinationRoot: string | null = null;
   private excludedDirs: string[] = [];
+  private stripSubfolderSegment: string | null = null;
+  private queueMode = false;
 
   private items = new Map<string, PhotoItem>();
   private itemPaths = new Map<string, string>();
@@ -115,6 +119,15 @@ export class StampdController {
   private exportPaused = false;
   private exportCancelled = false;
   private analysisCancelled = false;
+  private bgExportQueue: Array<{
+    itemId: string;
+    propertyName: string;
+    targetRelativePath: string;
+    settings: ExportSettings;
+  }> = [];
+  private bgExportRunning = false;
+  private bgExportTotal = 0;
+  private bgExportDone = 0;
 
   private modelManifestPath: string | null = null;
   private modelStatus: { available: boolean; name?: string; message: string } = {
@@ -180,6 +193,12 @@ export class StampdController {
     this.sourceId = `src-${crypto.randomBytes(6).toString('hex')}`;
     this.sourceRoot = resolved;
     this.excludedDirs = [];
+    this.stripSubfolderSegment = null;
+    this.queueMode = false;
+    this.bgExportQueue = [];
+    this.bgExportRunning = false;
+    this.bgExportTotal = 0;
+    this.bgExportDone = 0;
     this.thumbnails.clear();
     this.items.clear();
     this.itemPaths.clear();
@@ -234,6 +253,12 @@ export class StampdController {
     this.destinationId = null;
     this.destinationRoot = null;
     this.excludedDirs = [];
+    this.stripSubfolderSegment = null;
+    this.queueMode = false;
+    this.bgExportQueue = [];
+    this.bgExportRunning = false;
+    this.bgExportTotal = 0;
+    this.bgExportDone = 0;
     this.thumbnails.clear();
     this.items.clear();
     this.itemPaths.clear();
@@ -388,12 +413,87 @@ export class StampdController {
     this.excludedDirs = excludedDirs;
   }
 
-  async startScan(sourceId: string): Promise<{ jobId: string; total: number }> {
+  /**
+   * Fast shallow (depth 2) inspection to detect multi-property folders
+   * and repeated inner subfolder names (e.g. "edited", "raw").
+   */
+  async inspectSourceStructure(sourceId: string): Promise<SourceStructureSummary> {
+    if (!this.sourceRoot || sourceId !== this.sourceId) {
+      throw new Error('Invalid source selection ID.');
+    }
+
+    const topEntries = await fs.readdir(this.sourceRoot, { withFileTypes: true });
+    const topLevelSubfolders: string[] = [];
+    let hasRootImages = false;
+    const subCounts = new Map<string, { name: string; count: number; hasImages: boolean }>();
+    const imgExtRe = /\.(jpe?g|png|webp|tiff?)$/i;
+
+    for (const entry of topEntries) {
+      const lower = entry.name.toLowerCase();
+      if (lower.startsWith('.') || lower === 'thumbs.db' || lower === 'desktop.ini') continue;
+      if (entry.isFile() && imgExtRe.test(entry.name)) {
+        hasRootImages = true;
+      } else if (entry.isDirectory()) {
+        topLevelSubfolders.push(entry.name);
+        try {
+          const innerEntries = await fs.readdir(path.join(this.sourceRoot, entry.name), {
+            withFileTypes: true,
+          });
+          const seenInProp = new Set<string>();
+          for (const inner of innerEntries) {
+            if (!inner.isDirectory()) continue;
+            const iLower = inner.name.toLowerCase();
+            if (iLower.startsWith('.') || seenInProp.has(iLower)) continue;
+            seenInProp.add(iLower);
+            let hasImgs = false;
+            try {
+              const deep = await fs.readdir(path.join(this.sourceRoot, entry.name, inner.name));
+              hasImgs = deep.some((f) => imgExtRe.test(f));
+            } catch {
+              hasImgs = false;
+            }
+            const prev = subCounts.get(iLower);
+            if (prev) {
+              prev.count++;
+              prev.hasImages = prev.hasImages || hasImgs;
+            } else {
+              subCounts.set(iLower, { name: inner.name, count: 1, hasImages: hasImgs });
+            }
+          }
+        } catch {
+          // Skip unreadable subfolder cleanly
+        }
+      }
+    }
+
+    topLevelSubfolders.sort((a, b) => a.localeCompare(b));
+    const commonSubfolders = Array.from(subCounts.values())
+      .map((s) => ({ name: s.name, propertyCount: s.count, hasImages: s.hasImages }))
+      .sort((a, b) => b.propertyCount - a.propertyCount || a.name.localeCompare(b.name));
+
+    const isLikelyQueue =
+      topLevelSubfolders.length >= 2 &&
+      (!hasRootImages || commonSubfolders.some((s) => s.propertyCount >= 2));
+
+    return {
+      topLevelSubfolders,
+      hasRootImages,
+      commonSubfolders,
+      isLikelyQueue,
+    };
+  }
+
+  async startScan(
+    sourceId: string,
+    scanOptions?: Partial<ScanOptions>,
+  ): Promise<{ jobId: string; total: number }> {
     if (!this.sourceRoot || sourceId !== this.sourceId) {
       throw new Error('Invalid source selection ID.');
     }
 
     this.cancelScan();
+    this.queueMode = Boolean(scanOptions?.queueMode);
+    this.stripSubfolderSegment = scanOptions?.stripSubfolderSegment ?? null;
     const jobId = `scan-${crypto.randomBytes(4).toString('hex')}`;
     const sourceRoot = this.sourceRoot;
     const excludedLogoPaths = Array.from(this.logos.values()).map((l) => l.filePath);
@@ -424,6 +524,9 @@ export class StampdController {
         sourceRoot,
         excludedDirs: this.excludedDirs,
         excludedLogoPaths,
+        queueMode: this.queueMode,
+        includeFolderNames: scanOptions?.includeFolderNames ?? [],
+        excludeFolderNames: scanOptions?.excludeFolderNames ?? [],
       },
     });
     this.activeScanWorker = worker;
@@ -1032,7 +1135,11 @@ export class StampdController {
     return JSON.stringify(preset, null, 2);
   }
 
-  async preflightExport(rawSettings: unknown, selectedIds?: string[]): Promise<ExportPreflight> {
+  async preflightExport(
+    rawSettings: unknown,
+    selectedIds?: string[],
+    propertyName?: string,
+  ): Promise<ExportPreflight> {
     const settings = ExportSettingsSchema.parse(rawSettings);
     if (!this.sourceRoot || !this.destinationRoot) {
       throw new Error('Choose source and destination folders first.');
@@ -1041,9 +1148,11 @@ export class StampdController {
     const safety = await validateDestinationPath(this.sourceRoot, this.destinationRoot);
     const preset = this.getActivePreset();
 
-    const pool = Array.from(this.items.values()).filter((i) =>
-      selectedIds && selectedIds.length > 0 ? selectedIds.includes(i.id) : true,
-    );
+    const pool = Array.from(this.items.values()).filter((i) => {
+      if (propertyName && i.propertyName !== propertyName) return false;
+      if (selectedIds && selectedIds.length > 0 && !selectedIds.includes(i.id)) return false;
+      return true;
+    });
 
     const exportable: PhotoItem[] = [];
     let pendingReviewCount = 0;
@@ -1090,6 +1199,7 @@ export class StampdController {
       destinationRoot: this.destinationRoot,
       exportFormat: settings.format,
       collisionPolicy: settings.collisionPolicy,
+      stripSubfolderSegment: this.stripSubfolderSegment,
     });
 
     const sampleOutputs = Array.from(targets.values())
@@ -1116,6 +1226,9 @@ export class StampdController {
   async exportBatch(params: {
     settings: ExportSettings;
     selectedIds?: string[];
+    propertyName?: string;
+    propertyNames?: string[];
+    skipAlreadyExported?: boolean;
     retryFailedOnly?: boolean;
   }): Promise<ExportResult> {
     const settings = ExportSettingsSchema.parse(params.settings);
@@ -1139,9 +1252,14 @@ export class StampdController {
 
     const eligible = Array.from(this.items.values()).filter((item) => {
       if (item.status === 'unsupported' || item.excluded) return false;
+      if (params.propertyName && item.propertyName !== params.propertyName) return false;
+      if (params.propertyNames && params.propertyNames.length > 0 && !params.propertyNames.includes(item.propertyName)) {
+        return false;
+      }
       if (params.selectedIds && params.selectedIds.length > 0 && !params.selectedIds.includes(item.id)) {
         return false;
       }
+      if (params.skipAlreadyExported && item.exportStatus === 'exported') return false;
       if (params.retryFailedOnly && item.exportStatus !== 'failed') return false;
       if (!item.plan) return false;
       if (!item.plan.autoApproved && !item.plan.manualApproved) return false;
@@ -1154,6 +1272,7 @@ export class StampdController {
       destinationRoot: this.destinationRoot,
       exportFormat: settings.format,
       collisionPolicy: settings.collisionPolicy,
+      stripSubfolderSegment: this.stripSubfolderSegment,
     });
 
     await fs.mkdir(this.destinationRoot, { recursive: true });
@@ -1419,6 +1538,207 @@ export class StampdController {
     });
 
     return result;
+  }
+
+  /**
+   * Queue ready items for a specific property onto the shared bounded background export pool
+   * so the photographer can immediately continue reviewing the next property with zero wait.
+   */
+  async enqueuePropertyExport(params: {
+    propertyName: string;
+    settings: ExportSettings;
+  }): Promise<{ queued: number }> {
+    const settings = ExportSettingsSchema.parse(params.settings);
+    if (!this.sourceRoot || !this.destinationRoot) {
+      throw new Error('Choose source and destination folders before exporting.');
+    }
+    const safety = await validateDestinationPath(this.sourceRoot, this.destinationRoot);
+    if (!safety.safe) throw new Error(safety.reason ?? 'Unsafe destination path.');
+
+    const preset = this.getActivePreset();
+    const candidates = Array.from(this.items.values()).filter((item) => {
+      if (item.propertyName !== params.propertyName) return false;
+      if (item.status === 'unsupported' || item.excluded) return false;
+      if (item.exportStatus === 'exported' || item.exportStatus === 'queued' || item.exportStatus === 'exporting') {
+        return false;
+      }
+      if (!item.plan || (!item.plan.autoApproved && !item.plan.manualApproved)) return false;
+      if (!this.resolveLogoForOrientation(preset, item.orientation)) return false;
+      return true;
+    });
+
+    if (candidates.length === 0) return { queued: 0 };
+
+    const { targets } = await planExportTargets({
+      items: candidates,
+      destinationRoot: this.destinationRoot,
+      exportFormat: settings.format,
+      collisionPolicy: settings.collisionPolicy,
+      stripSubfolderSegment: this.stripSubfolderSegment,
+    });
+
+    for (const item of candidates) {
+      const target = targets.get(item.id);
+      if (!target) continue;
+      item.exportStatus = 'queued';
+      this.bgExportQueue.push({
+        itemId: item.id,
+        propertyName: item.propertyName,
+        targetRelativePath: target.targetRelativePath,
+        settings,
+      });
+      this.bgExportTotal++;
+      this.emitProgress({
+        jobId: 'bg-export',
+        kind: 'export',
+        phase: 'item',
+        current: this.bgExportDone,
+        total: this.bgExportTotal,
+        propertyName: item.propertyName,
+        message: `Queued ${params.propertyName} (${this.bgExportDone} / ${this.bgExportTotal})`,
+        item: { id: item.id, exportStatus: 'queued' },
+      });
+    }
+
+    if (!this.bgExportRunning) {
+      void this.drainBgExportQueue();
+    }
+
+    return { queued: candidates.length };
+  }
+
+  private async drainBgExportQueue(): Promise<void> {
+    if (this.bgExportRunning || !this.destinationRoot) return;
+    this.bgExportRunning = true;
+    this.exportCancelled = false;
+    this.activeExportJobId = 'bg-export';
+
+    await fs.mkdir(this.destinationRoot, { recursive: true });
+    const workerPath = path.join(this.workerDir, 'exportWorker.cjs');
+    const maxWorkers = WORKER_DEFAULTS.initialExportConcurrency;
+    let activeWorkers = 0;
+
+    const runWorker = (worker: Worker, idx: number): Promise<void> =>
+      new Promise((resolve) => {
+        const next = () => {
+          if (this.exportCancelled) {
+            worker.terminate().catch(() => {});
+            resolve();
+            return;
+          }
+          if (this.exportPaused) {
+            setTimeout(next, 150);
+            return;
+          }
+          const isPressured = process.memoryUsage().rss > WORKER_DEFAULTS.memoryPressureThresholdBytes;
+          if (idx > 0 && isPressured && activeWorkers >= 1) {
+            setTimeout(next, 200);
+            return;
+          }
+          const entry = this.bgExportQueue.shift();
+          if (!entry) {
+            worker.terminate().catch(() => {});
+            resolve();
+            return;
+          }
+
+          const item = this.items.get(entry.itemId);
+          const sourcePath = this.itemPaths.get(entry.itemId);
+          const preset = this.getActivePreset();
+          const logoRec = item ? this.resolveLogoForOrientation(preset, item.orientation) : null;
+          if (!item || !sourcePath || !item.plan || !logoRec || !this.destinationRoot) {
+            this.bgExportDone++;
+            next();
+            return;
+          }
+
+          const destPath = safeJoinUnderRoot(this.destinationRoot, entry.targetRelativePath);
+          const taskId = `bg-${crypto.randomBytes(4).toString('hex')}`;
+          item.exportStatus = 'exporting';
+          activeWorkers++;
+
+          const task: ExportTask = {
+            taskId,
+            itemId: item.id,
+            sourcePath,
+            destinationPath: destPath,
+            logoFilePath: logoRec.filePath,
+            logoDigest: logoRec.info.digest,
+            logoIsSvg: logoRec.isSvg,
+            trimAlpha: item.plan.trimAlpha,
+            trimBox: logoRec.info.trimBox,
+            svgViewBox: logoRec.svgViewBox,
+            rect: item.plan.rect,
+            opacity: item.plan.opacity,
+            exportSettings: entry.settings,
+            secondaryText: preset.orientations[item.orientation].secondaryText,
+          };
+
+          const onMsg = (res: ExportTaskResult) => {
+            if (res.taskId !== taskId) return;
+            worker.off('message', onMsg);
+            activeWorkers--;
+            this.bgExportDone++;
+
+            if (res.ok) {
+              item.exportStatus = 'exported';
+              item.exportRelativePath = entry.targetRelativePath;
+              item.exportError = null;
+              item.exportWarnings = res.warnings ?? [];
+              item.exportMs = res.elapsedMs ?? null;
+            } else {
+              item.exportStatus = 'failed';
+              item.exportError = res.error ?? 'Export failed.';
+            }
+
+            this.emitProgress({
+              jobId: 'bg-export',
+              kind: 'export',
+              phase: 'item',
+              current: this.bgExportDone,
+              total: this.bgExportTotal,
+              propertyName: item.propertyName,
+              message: `Background export: ${this.bgExportDone} / ${this.bgExportTotal}${item.propertyName ? ` · ${item.propertyName}` : ''}`,
+              item: {
+                id: item.id,
+                exportStatus: item.exportStatus,
+                exportRelativePath: item.exportRelativePath,
+                exportError: item.exportError,
+                exportWarnings: item.exportWarnings,
+                exportMs: item.exportMs,
+              },
+            });
+
+            next();
+          };
+
+          worker.on('message', onMsg);
+          worker.postMessage(task);
+        };
+        next();
+      });
+
+    const workers = Array.from({ length: maxWorkers }, () => new Worker(workerPath));
+    await Promise.all(workers.map((w, i) => runWorker(w, i)));
+    await this.persistManifest();
+
+    const finalDone = this.bgExportDone;
+    const finalTotal = this.bgExportTotal;
+    this.bgExportRunning = false;
+    this.activeExportJobId = null;
+    this.bgExportTotal = 0;
+    this.bgExportDone = 0;
+
+    this.emitProgress({
+      jobId: 'bg-export',
+      kind: 'export',
+      phase: this.exportCancelled ? 'cancelled' : 'completed',
+      current: finalDone,
+      total: finalTotal,
+      message: this.exportCancelled
+        ? `Background export cancelled (${finalDone} / ${finalTotal})`
+        : `Background export complete — ${finalDone} saved`,
+    });
   }
 
   pauseExport(): void {

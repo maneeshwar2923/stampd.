@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.4-0055FF?style=flat-square" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-0055FF?style=flat-square" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20macOS-16191B?style=flat-square" />
   <img alt="Offline First" src="https://img.shields.io/badge/offline-100%25%20local-FF6430?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-2D353E?style=flat-square" />
@@ -24,6 +24,7 @@ When you return from a shoot with hundreds of bedroom, kitchen, bathroom, corrid
 
 **stampd.** runs 100% locally after installation:
 - **Zero cloud, zero telemetry, zero remote fonts** — no accounts, no paywalls, no image-count limits, and no external network requests on launch.
+- **Multi-Property Queue** — open a parent folder containing dozens of properties (`edited\` vs `raw\`), skip `raw\` automatically, review one property while the previous exports in the background, or click **Export ready** to process the entire batch cleanly.
 - **Originals stay untouched** — full-resolution copies are exported into a sibling folder (`<Source> — stampd`) preserving your exact subfolder hierarchy.
 - **EXIF-accurate upright handling** — reads and applies all 8 EXIF orientation transforms once, resets exported orientation to `1`, and never double-rotates.
 - **Independent orientation presets** — configure **Landscape**, **Portrait**, and **Square** separately with drag-and-drop sizing and placement.

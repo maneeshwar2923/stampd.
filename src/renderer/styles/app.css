@@ -1164,3 +1164,137 @@ input[type='checkbox'] {
   background: var(--accent-danger);
   color: #fff;
 }
+
+/* Multi-Property Queue & Import Options Modal */
+.import-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.import-mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 13px 14px;
+  background: var(--bg-canvas);
+  border: 1.5px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.import-mode-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.import-mode-card.active {
+  border-color: var(--lukit-blue);
+  background: var(--accent-sage-dim);
+}
+
+.output-preview-box {
+  padding: 11px 13px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.queue-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 2px;
+  transition: background var(--transition-fast);
+  overflow: hidden;
+}
+
+.queue-row:hover {
+  background: var(--bg-elevated);
+}
+
+.queue-row.active {
+  background: var(--accent-sage-dim);
+}
+
+.queue-row.is-muted {
+  opacity: 0.48;
+}
+
+.queue-row-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 0;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.queue-row-name {
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.queue-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+
+.queue-pill.done {
+  background: rgba(54, 179, 126, 0.16);
+  color: #5fd6a0;
+}
+
+.queue-pill.exporting {
+  background: var(--accent-sage-dim);
+  color: #6ea2ff;
+}
+
+.queue-pill.review {
+  background: var(--accent-amber-dim);
+  color: var(--lukit-orange);
+}
+
+.queue-pill.ready {
+  background: rgba(0, 85, 255, 0.18);
+  color: #7caaff;
+}
+
+.queue-progress-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.queue-progress-line > div {
+  height: 100%;
+  background: var(--lukit-blue);
+  transition: width 160ms linear;
+}
+
+.queue-footer {
+  padding: 8px;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+}

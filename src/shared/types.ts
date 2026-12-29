@@ -254,6 +254,8 @@ export interface PhotoItem {
   id: string;
   relativePath: string;
   folderPath: string;
+  /** Top-level property subfolder name when opened in Property Queue mode */
+  propertyName: string;
   fileName: string;
   extension: string;
   detectedFormat: ImageFormat | null;
@@ -346,6 +348,27 @@ export interface ExportResult {
   failures: Array<{ itemId: string; relativePath: string; error: string }>;
 }
 
+export interface SourceStructureSummary {
+  topLevelSubfolders: string[];
+  hasRootImages: boolean;
+  commonSubfolders: Array<{
+    name: string;
+    propertyCount: number;
+    hasImages: boolean;
+  }>;
+  isLikelyQueue: boolean;
+}
+
+export interface ScanOptions {
+  queueMode: boolean;
+  /** Case-insensitive folder names required inside each property (empty = include all) */
+  includeFolderNames: string[];
+  /** Case-insensitive folder names skipped anywhere in path (e.g. ["raw"]) */
+  excludeFolderNames: string[];
+  /** Optional subfolder segment to strip in output paths (e.g. "edited") */
+  stripSubfolderSegment: string | null;
+}
+
 export interface JobProgressEvent {
   jobId: string;
   kind: 'scan' | 'analyse' | 'export';
@@ -353,6 +376,7 @@ export interface JobProgressEvent {
   current: number;
   total: number;
   message: string;
+  propertyName?: string;
   item?: Partial<PhotoItem> & { id: string };
   result?: ExportResult;
   elapsedMs?: number;

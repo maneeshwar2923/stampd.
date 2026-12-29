@@ -84,6 +84,7 @@ export function safeJoinUnderRoot(rootDir: string, relativePath: string): string
 export function computeTargetRelativePath(
   item: Pick<PhotoItem, 'relativePath' | 'detectedFormat' | 'extension'>,
   exportFormat: ExportFormat,
+  stripSubfolderSegment?: string | null,
 ): string {
   const sourceFormat: ImageFormat = item.detectedFormat ?? 'jpeg';
   const outFormat = resolveOutputFormat(exportFormat, sourceFormat);
@@ -94,8 +95,23 @@ export function computeTargetRelativePath(
 
   const normalized = item.relativePath.replace(/\\/g, '/');
   const slashIdx = normalized.lastIndexOf('/');
-  const dir = slashIdx >= 0 ? normalized.slice(0, slashIdx) : '';
+  const rawDir = slashIdx >= 0 ? normalized.slice(0, slashIdx) : '';
   const base = slashIdx >= 0 ? normalized.slice(slashIdx + 1) : normalized;
+
+  // Optionally strip a wrapper folder segment (e.g. "edited") while keeping property & nested subfolders
+  let dir = rawDir;
+  if (rawDir && stripSubfolderSegment && stripSubfolderSegment.trim()) {
+    const targetSeg = stripSubfolderSegment.trim().toLowerCase();
+    const parts = rawDir.split('/');
+    const idx = parts.findIndex((p, i) => i > 0 && p.toLowerCase() === targetSeg);
+    if (idx >= 0) {
+      parts.splice(idx, 1);
+      dir = parts.join('/');
+    } else if (parts.length === 1 && parts[0]?.toLowerCase() === targetSeg) {
+      dir = '';
+    }
+  }
+
   const dotIdx = base.lastIndexOf('.');
   const stem = dotIdx > 0 ? base.slice(0, dotIdx) : base;
   const newName = `${stem}${desiredExt}`;
@@ -117,8 +133,9 @@ export async function planExportTargets(params: {
   destinationRoot: string;
   exportFormat: ExportFormat;
   collisionPolicy: CollisionPolicy;
+  stripSubfolderSegment?: string | null;
 }): Promise<{ targets: Map<string, PlannedTarget>; collisions: ExportCollision[] }> {
-  const { items, destinationRoot, exportFormat, collisionPolicy } = params;
+  const { items, destinationRoot, exportFormat, collisionPolicy, stripSubfolderSegment } = params;
   const targets = new Map<string, PlannedTarget>();
   const collisions: ExportCollision[] = [];
   const usedKeys = new Map<string, string>(); // lowercase relPath -> original itemId
@@ -138,7 +155,7 @@ export async function planExportTargets(params: {
   const ordered = [...items].sort((a, b) => a.relativePath.localeCompare(b.relativePath));
 
   for (const item of ordered) {
-    const rawTarget = computeTargetRelativePath(item, exportFormat);
+    const rawTarget = computeTargetRelativePath(item, exportFormat, stripSubfolderSegment);
     const key = rawTarget.toLowerCase();
     let finalTarget = rawTarget;
     let collisionReason: ExportCollision['reason'] | null = null;

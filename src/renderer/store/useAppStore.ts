@@ -11,6 +11,8 @@ import type {
   PhotoItem,
   Preset,
   Rect,
+  ScanOptions,
+  SourceStructureSummary,
 } from '../../shared/types';
 
 export type ReviewFilter =
@@ -65,6 +67,13 @@ interface AppState {
   showPresetModal: boolean;
   showPlacementSetup: boolean;
   showTutorial: boolean;
+  showImportOptions: boolean;
+  queueMode: boolean;
+  propertyNames: string[];
+  activeProperty: string; // '' = all properties
+  excludedProperties: string[];
+  pendingStructure: SourceStructureSummary | null;
+  scanOptions: ScanOptions;
 
   undoStack: UndoEntry[];
   redoStack: UndoEntry[];
@@ -86,6 +95,12 @@ interface AppState {
   setShowPresetModal: (v: boolean) => void;
   setShowPlacementSetup: (v: boolean) => void;
   setShowTutorial: (v: boolean) => void;
+  setShowImportOptions: (v: boolean) => void;
+  setPendingStructure: (s: SourceStructureSummary | null) => void;
+  setScanOptions: (o: ScanOptions) => void;
+  setActiveProperty: (p: string) => void;
+  togglePropertyExcluded: (p: string) => void;
+  setQueueState: (queueMode: boolean, propertyNames: string[]) => void;
   updateExportSettings: (patch: Partial<ExportSettings>) => void;
   setLogoInfo: (logo: LogoAssetInfo) => void;
   upsertItem: (item: PhotoItem) => void;
@@ -138,6 +153,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   showPresetModal: false,
   showPlacementSetup: false,
   showTutorial: false,
+  showImportOptions: false,
+  queueMode: false,
+  propertyNames: [],
+  activeProperty: '',
+  excludedProperties: [],
+  pendingStructure: null,
+  scanOptions: {
+    queueMode: false,
+    includeFolderNames: [],
+    excludeFolderNames: ['raw'],
+    stripSubfolderSegment: null,
+  },
 
   undoStack: [],
   redoStack: [],
@@ -165,7 +192,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         statusMessage: ev.message,
       };
 
-      if (ev.phase === 'started' || ev.phase === 'progress') {
+      if (ev.jobId === 'bg-export') {
+        // Background property exports never lock the UI so the user can keep reviewing the next property
+        if (ev.phase === 'completed') {
+          next.activeJobId = null;
+        }
+      } else if (ev.phase === 'started' || ev.phase === 'progress') {
         next.phase = ev.kind === 'scan' ? 'scanning' : ev.kind === 'analyse' ? 'analysing' : 'exporting';
       } else if (ev.phase === 'cancelled') {
         next.phase = 'cancelled';
@@ -194,6 +226,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         } else if ('relativePath' in ev.item) {
           const newItem = ev.item as PhotoItem;
           next.items = [...prev.items, newItem];
+          if (newItem.propertyName) {
+            next.queueMode = true;
+            if (!prev.propertyNames.includes(newItem.propertyName)) {
+              next.propertyNames = [...prev.propertyNames, newItem.propertyName].sort((a, b) =>
+                a.localeCompare(b),
+              );
+            }
+          }
           if (!prev.activeItemId && newItem.status !== 'unsupported') {
             next.activeItemId = newItem.id;
             next.activeOrientationTab = newItem.orientation;
@@ -256,6 +296,17 @@ export const useAppStore = create<AppState>((set, get) => ({
   setShowPresetModal: (showPresetModal) => set({ showPresetModal }),
   setShowPlacementSetup: (showPlacementSetup) => set({ showPlacementSetup }),
   setShowTutorial: (showTutorial) => set({ showTutorial }),
+  setShowImportOptions: (showImportOptions) => set({ showImportOptions }),
+  setPendingStructure: (pendingStructure) => set({ pendingStructure }),
+  setScanOptions: (scanOptions) => set({ scanOptions }),
+  setActiveProperty: (activeProperty) => set({ activeProperty, activeFolder: '' }),
+  togglePropertyExcluded: (prop) =>
+    set((prev) => ({
+      excludedProperties: prev.excludedProperties.includes(prop)
+        ? prev.excludedProperties.filter((p) => p !== prop)
+        : [...prev.excludedProperties, prop],
+    })),
+  setQueueState: (queueMode, propertyNames) => set({ queueMode, propertyNames, activeProperty: '' }),
   updateExportSettings: (patch) =>
     set((prev) => ({ exportSettings: { ...prev.exportSettings, ...patch } })),
 
@@ -302,6 +353,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       lastExportResult: null,
       showExportModal: false,
       showPlacementSetup: false,
+      showImportOptions: false,
+      queueMode: false,
+      propertyNames: [],
+      activeProperty: '',
+      excludedProperties: [],
+      pendingStructure: null,
       undoStack: [],
       redoStack: [],
     });

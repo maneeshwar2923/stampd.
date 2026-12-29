@@ -137,8 +137,24 @@ function registerIpc(ctrl: StampdController): void {
     ctrl.setExcludedDirs(z.array(z.string()).parse(dirs)),
   );
 
-  ipcMain.handle('stampd:scan', (_e, sourceId: unknown) =>
-    ctrl.startScan(z.string().min(1).parse(sourceId)),
+  ipcMain.handle('stampd:inspectSourceStructure', (_e, sourceId: unknown) =>
+    ctrl.inspectSourceStructure(z.string().min(1).parse(sourceId)),
+  );
+
+  ipcMain.handle('stampd:scan', (_e, sourceId: unknown, options?: unknown) =>
+    ctrl.startScan(
+      z.string().min(1).parse(sourceId),
+      options
+        ? z
+            .object({
+              queueMode: z.boolean().optional(),
+              includeFolderNames: z.array(z.string()).optional(),
+              excludeFolderNames: z.array(z.string()).optional(),
+              stripSubfolderSegment: z.string().nullable().optional(),
+            })
+            .parse(options)
+        : undefined,
+    ),
   );
 
   ipcMain.handle('stampd:getItems', () => ctrl.getItems());
@@ -204,11 +220,14 @@ function registerIpc(ctrl: StampdController): void {
     return true;
   });
 
-  ipcMain.handle('stampd:preflightExport', (_e, settings: unknown, selectedIds?: unknown) =>
-    ctrl.preflightExport(
-      settings,
-      selectedIds ? z.array(z.string()).parse(selectedIds) : undefined,
-    ),
+  ipcMain.handle(
+    'stampd:preflightExport',
+    (_e, settings: unknown, selectedIds?: unknown, propertyName?: unknown) =>
+      ctrl.preflightExport(
+        settings,
+        selectedIds ? z.array(z.string()).parse(selectedIds) : undefined,
+        propertyName ? z.string().min(1).parse(propertyName) : undefined,
+      ),
   );
 
   ipcMain.handle('stampd:exportBatch', (_e, params: unknown) =>
@@ -217,9 +236,23 @@ function registerIpc(ctrl: StampdController): void {
         .object({
           settings: z.any(),
           selectedIds: z.array(z.string()).optional(),
+          propertyName: z.string().optional(),
+          propertyNames: z.array(z.string()).optional(),
+          skipAlreadyExported: z.boolean().optional(),
           retryFailedOnly: z.boolean().optional(),
         })
         .parse(params) as Parameters<StampdController['exportBatch']>[0],
+    ),
+  );
+
+  ipcMain.handle('stampd:enqueuePropertyExport', (_e, params: unknown) =>
+    ctrl.enqueuePropertyExport(
+      z
+        .object({
+          propertyName: z.string().min(1),
+          settings: z.any(),
+        })
+        .parse(params) as Parameters<StampdController['enqueuePropertyExport']>[0],
     ),
   );
 

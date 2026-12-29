@@ -8,6 +8,8 @@ import type {
   Orientation,
   PhotoItem,
   Preset,
+  ScanOptions,
+  SourceStructureSummary,
 } from '../shared/types';
 
 export interface StampdBridgeApi {
@@ -48,7 +50,8 @@ export interface StampdBridgeApi {
   } | null>;
   chooseModelManifest: () => Promise<{ available: boolean; message: string } | null>;
   setExcludedDirs: (dirs: string[]) => Promise<void>;
-  scan: (sourceId: string) => Promise<{ jobId: string; total: number }>;
+  inspectSourceStructure: (sourceId: string) => Promise<SourceStructureSummary>;
+  scan: (sourceId: string, options?: Partial<ScanOptions>) => Promise<{ jobId: string; total: number }>;
   getItems: () => Promise<PhotoItem[]>;
   getPreview: (
     itemId: string,
@@ -67,12 +70,23 @@ export interface StampdBridgeApi {
   setActivePreset: (presetId: string) => Promise<Preset>;
   importPreset: () => Promise<Preset | null>;
   exportPreset: (presetId: string) => Promise<boolean>;
-  preflightExport: (settings: ExportSettings, selectedIds?: string[]) => Promise<ExportPreflight>;
+  preflightExport: (
+    settings: ExportSettings,
+    selectedIds?: string[],
+    propertyName?: string,
+  ) => Promise<ExportPreflight>;
   exportBatch: (params: {
     settings: ExportSettings;
     selectedIds?: string[];
+    propertyName?: string;
+    propertyNames?: string[];
+    skipAlreadyExported?: boolean;
     retryFailedOnly?: boolean;
   }) => Promise<ExportResult>;
+  enqueuePropertyExport: (params: {
+    propertyName: string;
+    settings: ExportSettings;
+  }) => Promise<{ queued: number }>;
   pauseExport: () => Promise<void>;
   resumeExport: () => Promise<void>;
   revealOutput: () => Promise<void>;
@@ -98,7 +112,8 @@ const api: StampdBridgeApi = {
   chooseDestination: () => ipcRenderer.invoke('stampd:chooseDestination'),
   chooseModelManifest: () => ipcRenderer.invoke('stampd:chooseModelManifest'),
   setExcludedDirs: (dirs) => ipcRenderer.invoke('stampd:setExcludedDirs', dirs),
-  scan: (sourceId) => ipcRenderer.invoke('stampd:scan', sourceId),
+  inspectSourceStructure: (sourceId) => ipcRenderer.invoke('stampd:inspectSourceStructure', sourceId),
+  scan: (sourceId, options) => ipcRenderer.invoke('stampd:scan', sourceId, options),
   getItems: () => ipcRenderer.invoke('stampd:getItems'),
   getPreview: (itemId, mode) => ipcRenderer.invoke('stampd:getPreview', itemId, mode),
   analyse: (params) => ipcRenderer.invoke('stampd:analyse', params),
@@ -112,9 +127,10 @@ const api: StampdBridgeApi = {
   setActivePreset: (presetId) => ipcRenderer.invoke('stampd:setActivePreset', presetId),
   importPreset: () => ipcRenderer.invoke('stampd:importPreset'),
   exportPreset: (presetId) => ipcRenderer.invoke('stampd:exportPreset', presetId),
-  preflightExport: (settings, selectedIds) =>
-    ipcRenderer.invoke('stampd:preflightExport', settings, selectedIds),
+  preflightExport: (settings, selectedIds, propertyName) =>
+    ipcRenderer.invoke('stampd:preflightExport', settings, selectedIds, propertyName),
   exportBatch: (params) => ipcRenderer.invoke('stampd:exportBatch', params),
+  enqueuePropertyExport: (params) => ipcRenderer.invoke('stampd:enqueuePropertyExport', params),
   pauseExport: () => ipcRenderer.invoke('stampd:pauseExport'),
   resumeExport: () => ipcRenderer.invoke('stampd:resumeExport'),
   revealOutput: () => ipcRenderer.invoke('stampd:revealOutput'),

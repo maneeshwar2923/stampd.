@@ -359,4 +359,84 @@ describe('A04, A09, A12, A15: presets, nested batch export, collisions & safety'
     const afterLogoChange = ctrl.getItems().filter((i) => i.status !== 'unsupported');
     expect(afterLogoChange.every((i) => i.plan?.isOutdated === true)).toBe(true);
   });
+
+  it('v1.1.0 Property Queue: detects edited/raw subfolders, skips raw, and strips wrapper cleanly on export', async () => {
+    const tmp = await makeTempDir('queue');
+    const srcRoot = path.join(tmp, 'Completed');
+    const dstRoot = path.join(tmp, 'Completed — stampd');
+    const logoPath = path.join(tmp, 'mark.png');
+
+    for (const prop of ['AlphaStay', 'BetaStay']) {
+      await fs.mkdir(path.join(srcRoot, prop, 'edited'), { recursive: true });
+      await fs.mkdir(path.join(srcRoot, prop, 'raw'), { recursive: true });
+      await sharp({
+        create: { width: 400, height: 300, channels: 3, background: { r: 235, g: 235, b: 235 } },
+      })
+        .png()
+        .toFile(path.join(srcRoot, prop, 'edited', '01.png'));
+      // Raw files must be completely ignored!
+      await fs.writeFile(path.join(srcRoot, prop, 'raw', 'DSC001.ARW'), Buffer.from('RAW_BYTES'));
+      await sharp({
+        create: { width: 400, height: 300, channels: 3, background: { r: 50, g: 50, b: 50 } },
+      })
+        .jpeg()
+        .toFile(path.join(srcRoot, prop, 'raw', '01.jpg'));
+    }
+
+    await sharp({
+      create: { width: 80, height: 24, channels: 4, background: { r: 20, g: 20, b: 20, alpha: 1 } },
+    })
+      .png()
+      .toFile(logoPath);
+
+    const ctrl = new StampdController({
+      userDataDir: path.join(tmp, 'userdata'),
+      workerDir: path.resolve('dist-electron'),
+      emitProgress: () => {},
+    });
+    await ctrl.init();
+    const srcReg = await ctrl.registerSourceFolder(srcRoot);
+    await ctrl.registerDestinationFolder(dstRoot);
+
+    const structure = await ctrl.inspectSourceStructure(srcReg.id);
+    expect(structure.isLikelyQueue).toBe(true);
+    expect(structure.topLevelSubfolders).toEqual(['AlphaStay', 'BetaStay']);
+    expect(structure.commonSubfolders.some((s) => s.name === 'edited' && s.propertyCount === 2)).toBe(true);
+    expect(structure.commonSubfolders.some((s) => s.name === 'raw' && s.propertyCount === 2)).toBe(true);
+
+    const logoInfo = await ctrl.loadLogoFile(logoPath);
+    const preset = createDefaultPreset();
+    preset.sharedLogoAsset = {
+      id: logoInfo.id,
+      fileName: logoInfo.fileName,
+      digest: logoInfo.digest,
+      hintName: logoInfo.fileName,
+      originalWidth: logoInfo.originalWidth,
+      originalHeight: logoInfo.originalHeight,
+      trimBox: logoInfo.trimBox,
+    };
+    await ctrl.savePreset(preset);
+
+    const scanRes = await ctrl.startScan(srcReg.id, {
+      queueMode: true,
+      includeFolderNames: ['edited'],
+      excludeFolderNames: ['raw'],
+      stripSubfolderSegment: 'edited',
+    });
+    expect(scanRes.total).toBe(2);
+    expect(ctrl.getItems().every((i) => i.relativePath.includes('/edited/'))).toBe(true);
+
+    await ctrl.analyseBatch();
+    for (const item of ctrl.getItems()) {
+      await ctrl.updateOverride({ itemId: item.id, manualApproved: true });
+    }
+
+    const expRes = await ctrl.exportBatch({
+      settings: { ...DEFAULT_EXPORT_SETTINGS, format: 'png', writeReport: false },
+    });
+    expect(expRes.exported).toBe(2);
+    // Wrapper "edited/" stripped cleanly -> Output/AlphaStay/01.png and Output/BetaStay/01.png
+    await fs.access(path.join(dstRoot, 'AlphaStay', '01.png'));
+    await fs.access(path.join(dstRoot, 'BetaStay', '01.png'));
+  });
 });

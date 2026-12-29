@@ -16,6 +16,9 @@ export interface ScanWorkerData {
   sourceRoot: string;
   excludedDirs: string[];
   excludedLogoPaths: string[];
+  queueMode?: boolean;
+  includeFolderNames?: string[];
+  excludeFolderNames?: string[];
 }
 
 export interface ScanWorkerMessage {
@@ -35,11 +38,32 @@ async function run(): Promise<void> {
   const excludedDirsNorm = new Set(
     data.excludedDirs.map((d) => d.replace(/\\/g, '/').toLowerCase()),
   );
+  const includeNamesNorm = new Set(
+    (data.includeFolderNames ?? []).map((n) => n.trim().toLowerCase()).filter(Boolean),
+  );
+  const excludeNamesNorm = new Set(
+    (data.excludeFolderNames ?? []).map((n) => n.trim().toLowerCase()).filter(Boolean),
+  );
   const excludedLogosNorm = new Set(
     data.excludedLogoPaths.map((p) => path.resolve(p).toLowerCase()),
   );
+  const queueMode = Boolean(data.queueMode);
 
   let scanned = 0;
+
+  function shouldIncludeFile(relPath: string): boolean {
+    if (includeNamesNorm.size === 0) return true;
+    const segments = relPath.replace(/\\/g, '/').split('/').slice(0, -1); // folder segments only
+    // In queue mode, ignore top-level property folder when matching subfolder filters
+    const checkSegments = queueMode ? segments.slice(1) : segments;
+    return checkSegments.some((seg) => includeNamesNorm.has(seg.toLowerCase()));
+  }
+
+  function getPropertyName(relPath: string): string {
+    if (!queueMode) return '';
+    const segments = relPath.replace(/\\/g, '/').split('/');
+    return segments.length > 1 ? (segments[0] ?? '') : '';
+  }
 
   async function walk(dir: string): Promise<void> {
     let realDir: string;
@@ -89,11 +113,15 @@ async function run(): Promise<void> {
       if (lstat.isDirectory()) {
         if (lowerName === '.stampd-cache' || lowerName === '.stampd-manifests') continue;
         if (excludedDirsNorm.has(relPath.toLowerCase())) continue;
+        if (excludeNamesNorm.has(lowerName)) continue;
         await walk(fullPath);
         continue;
       }
 
       if (!lstat.isFile()) continue;
+
+      // Apply include-subfolder filter (e.g. only "edited" inside each property)
+      if (!shouldIncludeFile(relPath)) continue;
 
       // Skip selected logo file if it resides inside source folder
       if (excludedLogosNorm.has(path.resolve(fullPath).toLowerCase())) continue;
@@ -102,6 +130,7 @@ async function run(): Promise<void> {
       const extLower = ext.toLowerCase();
       const folderPath = path.dirname(relPath).replace(/\\/g, '/');
       const normalizedFolder = folderPath === '.' ? '' : folderPath;
+      const propertyName = getPropertyName(relPath);
 
       const id = crypto
         .createHash('sha256')
@@ -127,6 +156,7 @@ async function run(): Promise<void> {
             id,
             relativePath: relPath,
             folderPath: normalizedFolder,
+            propertyName,
             fileName: entry.name,
             extension: ext,
             detectedFormat: detected.format,
@@ -174,6 +204,7 @@ async function run(): Promise<void> {
               id,
               relativePath: relPath,
               folderPath: normalizedFolder,
+              propertyName,
               fileName: entry.name,
               extension: ext,
               detectedFormat: detected.format,
@@ -221,6 +252,7 @@ async function run(): Promise<void> {
             id,
             relativePath: relPath,
             folderPath: normalizedFolder,
+            propertyName,
             fileName: entry.name,
             extension: ext,
             detectedFormat: detected.format,
@@ -259,6 +291,7 @@ async function run(): Promise<void> {
             id,
             relativePath: relPath,
             folderPath: normalizedFolder,
+            propertyName,
             fileName: entry.name,
             extension: ext,
             detectedFormat: detected.format,

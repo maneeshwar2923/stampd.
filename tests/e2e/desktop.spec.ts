@@ -190,3 +190,95 @@ test('Regression: 96 imported photos open placement setup, then keep preview & i
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
   }
 });
+
+test('v1.1.0 Property Queue: import options detects edited/raw and renders live queue sidebar', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'stampd-e2e-queue-'));
+  try {
+    const sampleBuf = await sharp({
+      create: { width: 800, height: 533, channels: 3, background: { r: 215, g: 210, b: 200 } },
+    })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+
+    const props = ['bluebellsflamingo', 'bluebellszen', 'FF21-KORA', 'mojo aspire'];
+    for (const p of props) {
+      await fs.mkdir(path.join(tmpDir, p, 'edited'), { recursive: true });
+      await fs.mkdir(path.join(tmpDir, p, 'raw'), { recursive: true });
+      await fs.writeFile(path.join(tmpDir, p, 'edited', '01.jpg'), sampleBuf);
+      await fs.writeFile(path.join(tmpDir, p, 'edited', '02.jpg'), sampleBuf);
+      await fs.writeFile(path.join(tmpDir, p, 'raw', '01.raw'), Buffer.from('RAW'));
+    }
+
+    const cleanEnv = { ...process.env } as Record<string, string>;
+    delete cleanEnv.ELECTRON_RUN_AS_NODE;
+
+    const app = await electron.launch({
+      args: [path.resolve('.')],
+      env: { ...cleanEnv, NODE_ENV: 'production' },
+    });
+
+    try {
+      const page = await app.firstWindow();
+      await page.waitForLoadState('domcontentloaded');
+      await page.setViewportSize({ width: 1440, height: 900 });
+
+      const skipBtn = page.getByRole('button', { name: 'Skip tour' });
+      if (await skipBtn.isVisible().catch(() => false)) {
+        await skipBtn.click();
+      }
+
+      // Inspect structure directly through real IPC bridge
+      const reg = await page.evaluate(async (folderPath: string) => {
+        const w = globalThis as unknown as {
+          stampd: {
+            loadDroppedSource: (p: string) => Promise<{ id: string; name: string } | null>;
+            inspectSourceStructure: (id: string) => Promise<{
+              isLikelyQueue: boolean;
+              topLevelSubfolders: string[];
+              commonSubfolders: Array<{ name: string; propertyCount: number; hasImages: boolean }>;
+            }>;
+          };
+        };
+        const r = await w.stampd.loadDroppedSource(folderPath);
+        if (!r) throw new Error('Failed to load folder');
+        const st = await w.stampd.inspectSourceStructure(r.id);
+        return { r, st };
+      }, tmpDir);
+
+      expect(reg.st.isLikelyQueue).toBe(true);
+      expect(reg.st.topLevelSubfolders.length).toBe(4);
+      expect(reg.st.commonSubfolders.some((s) => s.name === 'edited')).toBe(true);
+      expect(reg.st.commonSubfolders.some((s) => s.name === 'raw')).toBe(true);
+
+      // Scan with edited-only / skip-raw options
+      await page.evaluate(async (id: string) => {
+        const w = globalThis as unknown as {
+          stampd: { scan: (s: string, o: Record<string, unknown>) => Promise<unknown> };
+        };
+        await w.stampd.scan(id, {
+          queueMode: true,
+          includeFolderNames: ['edited'],
+          excludeFolderNames: ['raw'],
+          stripSubfolderSegment: 'edited',
+        });
+      }, reg.r.id);
+
+      const setupDialog = page.getByRole('dialog', { name: 'Watermark placement setup' });
+      await expect(setupDialog).toBeVisible({ timeout: 15000 });
+      await page.getByRole('button', { name: 'Skip for now' }).click();
+
+      // Only 8 edited photos (4 properties * 2) should be loaded — ZERO raw files!
+      await expect(page.getByRole('button', { name: /^All\s*8$/i })).toBeVisible();
+      const queue = page.getByRole('complementary', { name: 'Property queue' });
+      await expect(queue).toBeVisible();
+      await expect(queue.getByText('bluebellsflamingo')).toBeVisible();
+      await expect(queue.getByText('FF21-KORA')).toBeVisible();
+      await expect(queue.getByText('mojo aspire')).toBeVisible();
+      await page.screenshot({ path: 'test-results/stampd-property-queue.png' });
+    } finally {
+      await app.close();
+    }
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  }
+});
