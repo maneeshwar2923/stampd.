@@ -27,11 +27,23 @@ export class LocalStorage {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         const valid: Preset[] = [];
+        let migratedLegacy = false;
         for (const item of parsed) {
           const res = PresetSchema.safeParse(item);
-          if (res.success) valid.push(res.data);
+          if (!res.success) continue;
+          // Automatically remove legacy built-in preset from earlier v1.0.0 installs
+          if (res.data.id === 'preset-roomadda' && res.data.isBuiltIn) {
+            migratedLegacy = true;
+            continue;
+          }
+          valid.push(res.data);
         }
-        if (valid.length > 0) return valid;
+        if (valid.length > 0) {
+          if (migratedLegacy) {
+            await this.savePresets(valid);
+          }
+          return valid;
+        }
       }
     } catch {
       // Seed defaults on first launch

@@ -85,26 +85,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         >
           <PanelLeft size={15} />
         </button>
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 7,
-            marginRight: 6,
-            userSelect: 'none',
-          }}
-          aria-label="stampd."
-        >
-          <img
-            src="./favicon.svg"
-            alt=""
-            width={24}
-            height={24}
-            style={{ display: 'block', borderRadius: 6 }}
-          />
-          <span className="brand-wordmark" style={{ marginRight: 0 }}>
-            stampd<span style={{ color: 'var(--lukit-orange)' }}>.</span>
-          </span>
+        <span className="brand-wordmark" aria-label="stampd.">
+          stampd<span style={{ color: 'var(--lukit-orange)' }}>.</span>
         </span>
         <button
           type="button"
