@@ -1,0 +1,23 @@
+node_modules/
+dist/
+dist-electron/
+release/
+coverage/
+test-results/
+playwright-report/
+.tmp/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+# Local manifests, caches, credentials and private client assets
+.stampd-cache/
+.stampd-manifests/
+private/
+roomaddaa_logo.*
+*.pfx
+*.p12
+*.key
+*.pem
+*.env
+.env.*
