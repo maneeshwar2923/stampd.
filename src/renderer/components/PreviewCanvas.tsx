@@ -419,7 +419,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
           <button type="button" className="btn-icon btn-ghost" onClick={onPrev} disabled={!hasPrev} aria-label="Previous photo">
             <ChevronLeft size={16} />
           </button>
-          <span className="tabular" style={{ fontSize: 12, color: 'var(--text-secondary)', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span className="tabular" style={{ fontSize: 12, color: 'var(--text-secondary)', maxWidth: 380, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {item ? `${item.relativePath} · ${item.uprightWidth}×${item.uprightHeight}` : `${ORIENTATION_LABELS[activeOrientationTab]} preview canvas`}
           </span>
           <button type="button" className="btn-icon btn-ghost" onClick={onNext} disabled={!hasNext} aria-label="Next photo">

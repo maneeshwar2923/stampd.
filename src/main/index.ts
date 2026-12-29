@@ -10,7 +10,15 @@ import type { JobProgressEvent } from '../shared/types';
 let mainWindow: BrowserWindow | null = null;
 let controller: StampdController | null = null;
 
+function resolveAppIconPath(): string {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'resources', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+  }
+  return path.resolve('resources', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+}
+
 function createWindow(): BrowserWindow {
+  const iconPath = resolveAppIconPath();
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -18,7 +26,7 @@ function createWindow(): BrowserWindow {
     minHeight: 640,
     backgroundColor: '#16191B',
     title: BRAND.displayName,
-    icon: path.join(__dirname, '../resources/icon.png'),
+    icon: iconPath,
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -272,6 +280,8 @@ function registerIpc(ctrl: StampdController): void {
 
   ipcMain.handle('stampd:clearHistory', () => ctrl.clearLocalHistory());
 }
+
+app.setAppUserModelId(BRAND.appId);
 
 app.whenReady().then(async () => {
   registerNetworkPolicy();

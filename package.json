@@ -1,6 +1,6 @@
 {
   "name": "stampd",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Offline batch watermarking for property photography",
   "private": true,
   "main": "dist-electron/main.cjs",
@@ -82,7 +82,7 @@
           ]
         }
       ],
-      "signAndEditExecutable": false
+      "signAndEditExecutable": true
     },
     "nsis": {
       "oneClick": false,
