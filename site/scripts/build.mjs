@@ -130,6 +130,9 @@ function sharedFooter(currentPage = 'home') {
           </div>
           <span class="caption-2 dim">No tracking · Local first</span>
         </div>
+        <p class="caption-5 footer-credit">
+          © 2026 stampd. · Made by <a href="https://github.com/maneeshwar2923" target="_blank" rel="noopener noreferrer">Maneeshwar Elumalai</a> · Open source software
+        </p>
       </div>
     </footer>
   `;

@@ -1083,6 +1083,21 @@ textarea {
   color: var(--text-primary);
 }
 
+.footer-credit {
+  margin: var(--sp-200) 0 0;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.footer-credit a {
+  color: var(--text-muted);
+  transition: color var(--dur-hover) var(--ease-base);
+}
+
+.footer-credit a:hover {
+  color: var(--text-primary);
+}
+
 .legal-shell {
   max-width: 720px;
   margin-inline: auto;
