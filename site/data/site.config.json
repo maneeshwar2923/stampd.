@@ -1,0 +1,133 @@
+{
+  "brand": "stampd.",
+  "origin": "https://stampd-demo.vercel.app/",
+  "repoUrl": "https://github.com/maneeshwar2923/stampd.",
+  "repoOwner": "maneeshwar2923",
+  "repoName": "stampd.",
+  "localVersion": "1.1.1",
+  "tagline": "Batch watermark folders of photos offline.",
+  "metaDescription": "Watermark entire folders of photos offline without cloud uploads, accounts, or broken subfolders. Free, open source desktop app for Windows.",
+  "proofSignal": "Built from a real 25 folder backlog · Runs 100% offline",
+  "heroHeadlineLines": [
+    "Batch watermark photos.",
+    "Keep originals safe."
+  ],
+  "heroSubheadline": "Set your logo once for landscape and portrait. Export full resolution copies across nested folders right on your computer.",
+  "problemVsSolution": {
+    "heading": "Why typical tools slow you down",
+    "subheadline": "Most watermark tools make simple batch work harder than it needs to be.",
+    "problems": [
+      "Uploading hundreds of client photos to a stranger's server",
+      "Paying monthly fees or hitting daily batch limits",
+      "Losing your subfolder names and order on export",
+      "Resetting logo size separately for vertical and horizontal shots"
+    ],
+    "solutions": [
+      "Every scan, analysis pass, and export runs locally offline",
+      "Free forever under an MIT license declaration with no limits",
+      "Output copies keep every folder name and raw files skipped",
+      "Separate visual placement saved per orientation before batch run"
+    ]
+  },
+  "benefits": [
+    {
+      "icon": "shield",
+      "title": "Originals stay untouched",
+      "detail": "Reads source photos read only and writes finished copies into a separate folder so nothing is ever overwritten."
+    },
+    {
+      "icon": "folder",
+      "title": "Skip raw folders automatically",
+      "detail": "Detects repeated subfolders like edited and raw inside a parent directory and queues only delivery ready shots."
+    },
+    {
+      "icon": "frame",
+      "title": "Right fit for every ratio",
+      "detail": "Drag and resize your logo visually once for landscape, portrait, and square frames before processing a batch."
+    },
+    {
+      "icon": "eye",
+      "title": "Review only the exceptions",
+      "detail": "Flags low contrast or busy corners into a clear review filter instead of stamping silently over important detail."
+    }
+  ],
+  "taglineRevealLines": [
+    "Your photos never leave",
+    "your computer. Every folder",
+    "comes back exact."
+  ],
+  "chapters": [
+    {
+      "id": "import",
+      "step": "01",
+      "title": "Bring in the whole batch",
+      "copy": "Pick a parent folder with as many client subfolders as you need. Include edited photos only and skip raw files.",
+      "image": "assets/img/workspace-wide.webp",
+      "alt": "Desktop app workspace showing a four folder demo queue, live photo preview, and placement inspector."
+    },
+    {
+      "id": "place",
+      "step": "02",
+      "title": "Set logo placement once",
+      "copy": "Adjust size, opacity, and anchor separately for landscape and portrait previews with your mouse.",
+      "image": "assets/img/placement-landscape.webp",
+      "alt": "Placement setup dialog displaying interactive watermark positioning for landscape frames."
+    },
+    {
+      "id": "export",
+      "step": "03",
+      "title": "Export in the same order",
+      "copy": "Write full resolution copies to a clean sibling folder while reviewing the next batch in parallel.",
+      "image": "assets/img/export.webp",
+      "alt": "Export dialog showing destination folder, format choices, metadata options, and preflight count."
+    }
+  ],
+  "proofFacts": [
+    { "value": "25", "label": "Client folders in the original backlog that inspired stampd." },
+    { "value": "0", "label": "Cloud uploads, user accounts, or analytics scripts." },
+    { "value": "100%", "label": "Local processing using Sharp and upright EXIF orientation." },
+    { "value": "1.1.1", "label": "Current packaged Windows desktop build with queue exports." }
+  ],
+  "specs": [
+    { "key": "Source formats", "value": "Single frame JPEG, PNG, WebP, and TIFF (EXIF orientations 1 to 8)" },
+    { "key": "Logo formats", "value": "JPEG, PNG, WebP, TIFF, and sanitized SVG with automatic alpha trim" },
+    { "key": "Export quality", "value": "JPEG quality 100 at 4:4:4 chroma, PNG, TIFF, or lossless WebP" },
+    { "key": "Metadata policy", "value": "Preserve with GPS warning, remove GPS (EXIF and XMP), or strip descriptive" },
+    { "key": "Platform", "value": "Windows x64 NSIS installer; macOS DMG target ready for Mac builds" },
+    { "key": "Placement modes", "value": "Strict fixed corner, adaptive offset up to 12%, or intelligent 13 by 13 search" }
+  ],
+  "faq": [
+    {
+      "q": "Does stampd. ever modify my original photographs?",
+      "a": "No. stampd. opens originals read only and writes finished copies into a separate folder next to your source. Existing files are never overwritten."
+    },
+    {
+      "q": "What happens to raw folders inside each project?",
+      "a": "When you open a parent folder, stampd. spots repeated subfolder names and lets you include edited folders while skipping raw folders completely."
+    },
+    {
+      "q": "Is stampd. only for real estate or property shoots?",
+      "a": "No. It works for any batch of photos organized in folders: weddings, events, portraits, products, travel, interiors, or agency deliverables."
+    },
+    {
+      "q": "Does placement use cloud AI or upload anything?",
+      "a": "No. Out of the box, placement scores luminance contrast, edge density, variance, and saliency locally on your computer, plus any manual exclusion boxes you draw."
+    },
+    {
+      "q": "Can I use different watermark sizes for landscape and portrait?",
+      "a": "Yes. Landscape, portrait, and square orientations save their own logo size, opacity, padding, and anchor point separately."
+    },
+    {
+      "q": "Does it preserve my exact folder hierarchy on export?",
+      "a": "Yes. Nested project names and subfolders are recreated cleanly inside the output directory so delivery stays organized."
+    },
+    {
+      "q": "Why might Windows SmartScreen show a warning?",
+      "a": "Current Windows installers are built unsigned without a commercial code signing certificate. SmartScreen prompts once on first run for unsigned open source apps."
+    },
+    {
+      "q": "What license is stampd. released under?",
+      "a": "The project package declares the MIT license and is free to use and adapt. A root LICENSE file will be added alongside the public release."
+    }
+  ]
+}
